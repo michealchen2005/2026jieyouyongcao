@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>员工报销系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#4A90D9;--primary-dark:#357ABD;--success:#52C41A;--warning:#FAAD14;--danger:#FF4D4F;--info:#1890FF;--text:#333;--text-secondary:#666;--text-light:#999;--bg:#F5F6FA;--card:#FFF;--border:#E8E8E8}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.header{background:var(--primary);color:#fff;padding:16px;text-align:center;font-size:18px;font-weight:600;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(74,144,217,.3)}
+.header-bar{display:flex;align-items:center;justify-content:space-between}
+.header-bar .header-action{font-size:13px;opacity:.9;cursor:pointer;padding:2px 8px}
+.content{flex:1;padding:12px;padding-bottom:70px;overflow-y:auto}
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;display:flex;border-top:1px solid var(--border);z-index:100}
+.tab{flex:1;padding:8px 0;text-align:center;cursor:pointer;color:var(--text-light);transition:color .2s}
+.tab.active{color:var(--primary)}
+.tab-icon{font-size:20px;display:block;margin-bottom:2px}
+.tab-label{font-size:10px}
+.card{background:var(--card);border-radius:10px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-card{background:var(--card);border-radius:10px;padding:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stat-num{font-size:24px;font-weight:700;margin:4px 0}
+.stat-label{font-size:12px;color:var(--text-secondary)}
+.stat-pending .stat-num{color:var(--warning)}
+.stat-approved1 .stat-num{color:var(--info)}
+.stat-approved .stat-num{color:var(--success)}
+.stat-rejected .stat-num{color:var(--danger)}
+.stat-total .stat-num{color:var(--primary)}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:13px;color:var(--text-secondary);margin-bottom:6px;font-weight:500}
+.form-input,.form-select,.form-textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff;transition:border-color .2s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--primary)}
+.form-textarea{resize:vertical;min-height:80px}
+.form-row{display:flex;gap:10px}
+.form-row .form-group{flex:1}
+.amount-input{position:relative}
+.amount-input::before{content:"\FFE5";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-secondary);font-size:14px}
+.amount-input .form-input{padding-left:28px}
+.btn{width:100%;padding:12px;border:none;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;transition:opacity .2s}
+.btn:active{opacity:.8}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-info{background:var(--info);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--primary);color:var(--primary)}
+.btn-sm{padding:6px 14px;width:auto;font-size:13px;border-radius:6px}
+.receipt-upload{border:1.5px dashed var(--border);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:border-color .2s}
+.receipt-upload:active{border-color:var(--primary)}
+.receipt-upload img{max-width:100%;border-radius:8px;margin-top:8px}
+.receipt-placeholder{color:var(--text-light);font-size:13px}
+.receipt-placeholder .icon{font-size:32px;display:block;margin-bottom:6px}
+.list-item{background:var(--card);border-radius:10px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);cursor:pointer;transition:transform .1s}
+.list-item:active{transform:scale(.98)}
+.list-item-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.list-item-title{font-size:15px;font-weight:600}
+.list-item-amount{font-size:18px;font-weight:700;color:var(--primary)}
+.list-item-meta{display:flex;gap:12px;font-size:12px;color:var(--text-secondary);flex-wrap:wrap}
+.list-item-meta span{display:flex;align-items:center;gap:3px}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500}
+.badge-pending{background:#FFF7E6;color:#D48806}
+.badge-approved1{background:#E6F7FF;color:#096DD9}
+.badge-approved{background:#F6FFED;color:#389E0D}
+.badge-rejected{background:#FFF1F0;color:#CF1322}
+.filter-bar{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.filter-chip{padding:6px 14px;border-radius:20px;font-size:13px;white-space:nowrap;cursor:pointer;background:#fff;border:1px solid var(--border);color:var(--text-secondary);transition:all .2s}
+.filter-chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.detail-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.detail-row:last-child{border-bottom:none}
+.detail-label{color:var(--text-secondary);font-size:13px}
+.detail-value{font-weight:500;text-align:right}
+.empty{text-align:center;padding:60px 20px;color:var(--text-light)}
+.empty .icon{font-size:48px;display:block;margin-bottom:12px}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:90%;max-width:400px;max-height:80vh;overflow-y:auto}
+.modal-header{padding:16px;border-bottom:1px solid var(--border);font-weight:600;text-align:center}
+.modal-body{padding:16px}
+.modal-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px}
+.modal-footer .btn{flex:1}
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:10px 20px;border-radius:8px;font-size:14px;z-index:300;pointer-events:none;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+.section-title{font-size:15px;font-weight:600;margin-bottom:10px;padding-left:4px}
+.emp-bar{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.emp-bar .emp-avatar{width:36px;height:36px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex-shrink:0}
+.emp-bar .emp-info{flex:1;min-width:0}
+.emp-bar .emp-name{font-size:15px;font-weight:600}
+.emp-bar .emp-hint{font-size:12px;color:var(--text-light)}
+.emp-bar .emp-switch{font-size:13px;color:var(--primary);cursor:pointer;white-space:nowrap}
+.approval-chain{margin:10px 0;padding:10px;background:#F9FAFC;border-radius:8px}
+.approval-step{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+.approval-step-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.approval-step-dot.done{background:var(--success)}
+.approval-step-dot.current{background:var(--warning)}
+.approval-step-dot.wait{background:var(--border)}
+.approval-step-label{color:var(--text-secondary)}
+.approval-step-info{margin-left:auto;text-align:right;font-size:12px;color:var(--text-light)}
+.emp-tag{display:inline-block;background:#E6F7FF;color:#096DD9;padding:1px 8px;border-radius:10px;font-size:11px;margin-left:4px}
+.loading{text-align:center;padding:40px;color:var(--text-light)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header" id="header">员工报销系统</div>
+  <div class="content" id="content"><div class="loading">加载中...</div></div>
+  <div class="tabbar">
+    <div class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+      <span class="tab-icon">📊</span><span class="tab-label">首页</span>
+    </div>
+    <div class="tab" data-tab="submit" onclick="switchTab('submit')">
+      <span class="tab-icon">➕</span><span class="tab-label">报销</span>
+    </div>
+    <div class="tab" data-tab="mine" onclick="switchTab('mine')">
+      <span class="tab-icon">👤</span><span class="tab-label">我的</span>
+    </div>
+    <div class="tab" data-tab="list" onclick="switchTab('list')">
+      <span class="tab-icon">📋</span><span class="tab-label">记录</span>
+    </div>
+    <div class="tab" data-tab="admin" onclick="switchTab('admin')">
+      <span class="tab-icon">✅</span><span class="tab-label">审批</span>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Data Layer (API-backed) =====
+var CURRENT_EMP_KEY = 'reimbursements_current_user';
+var _db = { reimbursements: [], employees: [], settings: { approver1: '', approver2: '' } };
+
+var CATEGORIES = ['差旅费','交通','项目物料采购','餐饮费','办公用品','通讯费','会议费','培训费','其他'];
+var SUB_CATEGORIES = {
+  '交通': ['物料运输（货拉拉）','过路费','停车费','打车费','车辆加油']
+};
+var MEAL_TYPES = ['早餐','午餐','晚餐','夜宵'];
+
+var ACCOUNT_MAP = {
+  '差旅费':'管理费用-差旅费',
+  '交通':'管理费用-交通费',
+  '项目物料采购':'项目成本-物料采购',
+  '餐饮费':'管理费用-业务招待费',
+  '办公用品':'管理费用-办公费',
+  '通讯费':'管理费用-通讯费',
+  '会议费':'管理费用-会议费',
+  '培训费':'管理费用-培训费',
+  '其他':'管理费用-其他'
+};
+
+function migrateRecord(d){
+  if(!d.items){
+    d.items = [{
+      category: d.category||'',
+      subCategory: d.subCategory||'',
+      mealType: d.mealType||'',
+      dinerCount: d.dinerCount||0,
+      purchaseItems: d.purchaseItems||[],
+      amount: d.amount||0,
+      description: d.description||''
+    }];
+    d.totalAmount = d.amount||0;
+  }
+  if(!d.status) d.status = 'pending';
+  return d;
+}
+
+// ===== Supabase Config =====
+var SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
+var SUPABASE_KEY = 'YOUR_ANON_KEY';
+var sbHeaders = {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'};
+
+async function apiGet(url){
+  var table = url.split('/')[2];
+  var res = await fetch(SUPABASE_URL+'/rest/v1/'+table+'?select=*',{headers:sbHeaders});
+  return res.json();
+}
+async function apiPost(url, body){
+  var table = url.split('/')[2];
+  var isSettings = table === 'settings';
+  var headers = Object.assign({}, sbHeaders);
+  headers['Prefer'] = isSettings ? 'resolution=merge-duplicates' : 'return=representation';
+  if(isSettings) body = Object.assign({id:1}, body);
+  var res = await fetch(SUPABASE_URL+'/rest/v1/'+table,{method:'POST',headers:headers,body:JSON.stringify(body)});
+  if(!res.ok){var err=await res.json();return {error: err.code==='23505' ? '该姓名已注册' : (err.message||'操作失败')}}
+  var data = await res.json();
+  return {ok:true, record: data[0]};
+}
+async function apiPut(url, body){
+  var parts = url.split('/');
+  var table = parts[2];
+  var id = parts[3];
+  if(table === 'settings'){return apiPost(url, body)}
+  var filter = table==='reimbursements' ? '"id"=eq.'+encodeURIComponent(id) : '"name"=eq.'+encodeURIComponent(decodeURIComponent(id));
+  var headers = Object.assign({}, sbHeaders);
+  headers['Prefer'] = 'return=representation';
+  var res = await fetch(SUPABASE_URL+'/rest/v1/'+table+'?'+filter,{method:'PATCH',headers:headers,body:JSON.stringify(body)});
+  if(!res.ok){var err=await res.json();return {error: err.message||'操作失败'}}
+  var data = await res.json();
+  return {ok:true, record: data[0]};
+}
+async function apiDelete(url){
+  var parts = url.split('/');
+  var table = parts[2];
+  var id = parts[3];
+  var filter = table==='reimbursements' ? '"id"=eq.'+encodeURIComponent(id) : '"name"=eq.'+encodeURIComponent(decodeURIComponent(id));
+  var res = await fetch(SUPABASE_URL+'/rest/v1/'+table+'?'+filter,{method:'DELETE',headers:sbHeaders});
+  return res.ok ? {ok:true} : {error:'删除失败'};
+}
+
+async function refreshData(){
+  try{
+    var results = await Promise.all([
+      apiGet('/api/reimbursements'),
+      apiGet('/api/employees'),
+      apiGet('/api/settings')
+    ]);
+    _db.reimbursements = results[0].map(migrateRecord);
+    _db.employees = results[1];
+    _db.settings = results[2];
+  }catch(e){
+    console.error('refreshData error:', e);
+  }
+}
+
+function getData(){ return _db.reimbursements; }
+function getEmployees(){ return _db.employees; }
+function getSettings(){ return Object.assign({approver1:'', approver2:''}, _db.settings); }
+function genId(){ return 'R' + Date.now() + Math.floor(Math.random()*1000); }
+
+function getCurrentEmployee(){ return localStorage.getItem(CURRENT_EMP_KEY) || ''; }
+function setCurrentEmployee(name){ localStorage.setItem(CURRENT_EMP_KEY, name); }
+function getCurrentEmployeeInfo(){
+  var name = getCurrentEmployee();
+  if(!name) return null;
+  return getEmployees().find(function(e){return e.name === name}) || null;
+}
+function maskIdCard(s){ return s ? s.slice(0,4)+'********'+s.slice(-4) : ''; }
+function maskBankCard(s){ return s ? '****'+s.slice(-4) : ''; }
+
+function isAdmin(){
+  var emp = getCurrentEmployee();
+  if(!emp) return false;
+  var settings = getSettings();
+  return emp === settings.approver1 || emp === settings.approver2;
+}
+function updateTabVisibility(){
+  var admin = isAdmin();
+  var listTab = document.querySelector('[data-tab="list"]');
+  var adminTab = document.querySelector('[data-tab="admin"]');
+  if(listTab) listTab.style.display = admin ? '' : 'none';
+  if(adminTab) adminTab.style.display = admin ? '' : 'none';
+}
+
+function itemDisplay(item){
+  var parts = [item.category];
+  if(item.subCategory) parts.push(item.subCategory);
+  if(item.mealType) parts.push(item.mealType);
+  return parts.join('-');
+}
+function recordCategoriesDisplay(d){
+  if(!d.items || !d.items.length) return itemDisplay(d);
+  return d.items.map(itemDisplay).join('、');
+}
+function recordAmount(d){
+  return d.totalAmount != null ? d.totalAmount : (d.amount||0);
+}
+
+// ===== State =====
+var currentTab = 'dashboard';
+var currentFilter = 'all';
+var mineFilter = 'all';
+var editingId = null;
+var receiptImage = null;
+
+// ===== Tab Switching =====
+function switchTab(tab){
+  if((tab === 'admin' || tab === 'list') && !isAdmin()){
+    tab = 'mine';
+  }
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.dataset.tab===tab)});
+  var headers = {dashboard:'员工报销系统',submit:'新建报销',mine:'我的报销',list:'报销记录',admin:'审批管理'};
+  document.getElementById('header').textContent = headers[tab] || '员工报销系统';
+  renderTab();
+}
+
+function renderTab(){
+  var content = document.getElementById('content');
+  switch(currentTab){
+    case 'dashboard': content.innerHTML = renderDashboard(); break;
+    case 'submit': content.innerHTML = renderSubmitForm(); attachSubmitEvents(); break;
+    case 'mine': content.innerHTML = renderMine(); break;
+    case 'list': content.innerHTML = renderList(); break;
+    case 'admin': content.innerHTML = renderAdmin(); break;
+  }
+}
+
+// ===== Dashboard =====
+function renderDashboard(){
+  var data = getData();
+  var emp = getCurrentEmployee();
+  var employees = getEmployees();
+  var pending = data.filter(function(d){return d.status==='pending'});
+  var approved1 = data.filter(function(d){return d.status==='approved1'});
+  var approved = data.filter(function(d){return d.status==='approved'});
+  var rejected = data.filter(function(d){return d.status==='rejected'});
+  var totalAmount = approved.reduce(function(s,d){return s+recordAmount(d)},0);
+
+  var empBar = '';
+  if(emp){
+    empBar = '<div class="emp-bar">'+
+      '<div class="emp-avatar">'+emp.charAt(0)+'</div>'+
+      '<div class="emp-info"><div class="emp-name">'+emp+'</div><div class="emp-hint">点击切换员工</div></div>'+
+      '<div class="emp-switch" onclick="showEmployeePicker()">切换</div>'+
+    '</div>';
+  } else if(employees.length){
+    empBar = '<div class="emp-bar">'+
+      '<div class="emp-avatar" style="background:var(--text-light)">?</div>'+
+      '<div class="emp-info"><div class="emp-name">未选择员工</div><div class="emp-hint">请先选择当前员工</div></div>'+
+      '<div class="emp-switch" onclick="showEmployeePicker()">选择</div>'+
+    '</div>';
+  } else {
+    empBar = '<div class="emp-bar">'+
+      '<div class="emp-avatar" style="background:var(--text-light)">?</div>'+
+      '<div class="emp-info"><div class="emp-name">尚未注册</div><div class="emp-hint">员工需先注册才能使用</div></div>'+
+      '<div class="emp-switch" onclick="showRegistration()">注册</div>'+
+    '</div>';
+  }
+
+  var recent = data.slice(-3).reverse();
+  var recentHtml = recent.length ? recent.map(function(d){
+    return '<div class="list-item" onclick="showDetail(\''+d.id+'\')">'+
+      '<div class="list-item-header">'+
+        '<span class="list-item-title">'+recordCategoriesDisplay(d)+'</span>'+
+        '<span class="list-item-amount">\uFFE5'+recordAmount(d).toFixed(2)+'</span>'+
+      '</div>'+
+      '<div class="list-item-meta">'+
+        '<span>\uD83D\uDCC5 '+d.date+'</span>'+
+        '<span>\uD83D\uDC64 '+d.employeeName+'</span>'+
+        (d.projectName ? '<span>\uD83D\uDCC1 '+d.projectName+'</span>' : '')+
+        '<span class="badge badge-'+d.status+'">'+statusText(d.status)+'</span>'+
+      '</div></div>';
+  }).join('') : '<div class="empty"><span class="icon">\uD83D\uDCCB</span>暂无报销记录</div>';
+
+  if(isAdmin()){
+    return empBar+
+    '<div class="stat-grid">'+
+      '<div class="stat-card stat-pending"><div class="stat-num">'+pending.length+'</div><div class="stat-label">待审批</div></div>'+
+      '<div class="stat-card stat-approved1"><div class="stat-num">'+approved1.length+'</div><div class="stat-label">一审通过</div></div>'+
+      '<div class="stat-card stat-approved"><div class="stat-num">'+approved.length+'</div><div class="stat-label">终审通过</div></div>'+
+      '<div class="stat-card stat-rejected"><div class="stat-num">'+rejected.length+'</div><div class="stat-label">已驳回</div></div>'+
+    '</div>'+
+    '<div class="stat-card stat-total" style="margin-bottom:12px"><div class="stat-num">\uFFE5'+totalAmount.toFixed(2)+'</div><div class="stat-label">已报销总额</div></div>'+
+    '<div class="section-title">最近记录</div>'+
+    recentHtml;
+  } else {
+    var myData = emp ? data.filter(function(d){return d.employeeName === emp}) : [];
+    var myPending = myData.filter(function(d){return d.status==='pending'||d.status==='approved1'});
+    var myApproved = myData.filter(function(d){return d.status==='approved'});
+    var myRejected = myData.filter(function(d){return d.status==='rejected'});
+    var myTotal = myApproved.reduce(function(s,d){return s+recordAmount(d)},0);
+    var myRecent = myData.slice(-3).reverse();
+    var myRecentHtml = myRecent.length ? myRecent.map(function(d){
+      return '<div class="list-item" onclick="showDetail(\''+d.id+'\')">'+
+        '<div class="list-item-header">'+
+          '<span class="list-item-title">'+recordCategoriesDisplay(d)+'</span>'+
+          '<span class="list-item-amount">\uFFE5'+recordAmount(d).toFixed(2)+'</span>'+
+        '</div>'+
+        '<div class="list-item-meta">'+
+          '<span>\uD83D\uDCC5 '+d.date+'</span>'+
+          (d.projectName ? '<span>\uD83D\uDCC1 '+d.projectName+'</span>' : '')+
+          '<span class="badge badge-'+d.status+'">'+statusText(d.status)+'</span>'+
+        '</div></div>';
+    }).join('') : '<div class="empty"><span class="icon">\uD83D\uDCCB</span>暂无报销记录</div>';
+
+    return empBar+
+    '<div class="stat-grid">'+
+      '<div class="stat-card stat-pending"><div class="stat-num">'+myPending.length+'</div><div class="stat-label">待审批</div></div>'+
+      '<div class="stat-card stat-approved"><div class="stat-num">'+myApproved.length+'</div><div class="stat-label">审批通过</div></div>'+
+      '<div class="stat-card stat-rejected"><div class="stat-num">'+myRejected.length+'</div><div class="stat-label">已驳回</div></div>'+
+    '</div>'+
+    '<div class="stat-card stat-total" style="margin-bottom:12px"><div class="stat-num">\uFFE5'+myTotal.toFixed(2)+'</div><div class="stat-label">已到账总额</div></div>'+
+    '<div class="section-title">我的最近记录</div>'+
+    myRecentHtml;
+  }
+}
+
+// ===== Submit Form =====
+function renderSubmitForm(){
+  var data = getData();
+  var d = editingId ? data.find(function(x){return x.id===editingId}) : null;
+  var today = new Date().toISOString().slice(0,10);
+  var emp = getCurrentEmployee();
+
+  return '<div class="card">'+
+    '<div class="form-group">'+
+      '<label class="form-label">归属项目名称 *</label>'+
+      '<input type="text" class="form-input" id="f_project" placeholder="例：7.20-7.25进撤场+XX品牌发布会、国展中心N1馆 或 项目主KV名称" value="'+(d?d.projectName||'':'')+'">'+
+    '</div>'+
+    '<div class="form-group">'+
+      '<label class="form-label">报销人</label>'+
+      '<div style="padding:10px 12px;background:#F9FAFC;border-radius:8px;font-size:14px;font-weight:500">'+(emp||'未登录')+'</div>'+
+    '</div>'+
+    '<div class="form-group">'+
+      '<label class="form-label">报销日期 *</label>'+
+      '<input type="date" class="form-input" id="f_date" value="'+(d?d.date:today)+'">'+
+    '</div>'+
+    '<div class="form-label" style="margin-bottom:8px">费用明细 *<span id="expenseTotal" style="float:right;color:var(--primary);font-weight:600"></span></div>'+
+    '<div id="expenseItems"></div>'+
+    '<button type="button" class="btn btn-outline btn-sm" style="margin-bottom:14px" onclick="addExpenseItem()">+ 添加费用项</button>'+
+    '<div class="form-group">'+
+      '<label class="form-label">发票/凭证照片</label>'+
+      '<div class="receipt-upload" id="receiptUpload" onclick="document.getElementById(\'receiptFile\').click()">'+
+        (d && d.receiptImage ?
+          '<img src="'+d.receiptImage+'" alt="发票">'+
+          '<div style="margin-top:8px"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();document.getElementById(\'receiptFile\').click()">重新上传</button></div>'
+          : '<div class="receipt-placeholder"><span class="icon">\uD83D\uDCF7</span>点击上传发票照片</div>')+
+      '</div>'+
+      '<input type="file" id="receiptFile" accept="image/*" style="display:none" onchange="handleReceiptUpload(this)">'+
+    '</div>'+
+    '<button class="btn btn-primary" onclick="submitForm()">'+(editingId?'保存修改':'提交报销')+'</button>'+
+    (editingId ? '<button class="btn btn-outline" style="margin-top:8px" onclick="cancelEdit()">取消</button>' : '')+
+  '</div>';
+}
+
+function renderExpenseItem(item, idx){
+  item = item || {};
+  return '<div class="expense-item" style="background:#F9FAFC;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'+
+      '<span class="expense-item-label" style="font-weight:600;font-size:13px">费用项 '+(idx+1)+'</span>'+
+      '<button type="button" style="background:none;border:none;color:var(--danger);font-size:18px;cursor:pointer;padding:4px" onclick="removeExpenseItem(this)">\u00D7</button>'+
+    '</div>'+
+    '<div class="form-group">'+
+      '<label class="form-label">报销类型 *</label>'+
+      '<select class="form-select ei-category" onchange="onItemCategoryChange(this)">'+
+        CATEGORIES.map(function(c){return '<option value="'+c+'"'+(item.category===c?' selected':'')+'>'+c+'</option>'}).join('')+
+      '</select>'+
+    '</div>'+
+    '<div class="form-group ei-subwrap" style="display:none">'+
+      '<label class="form-label">费用子类型 *</label>'+
+      '<select class="form-select ei-subcategory">'+
+        (SUB_CATEGORIES['交通']||[]).map(function(s){return '<option value="'+s+'"'+(item.subCategory===s?' selected':'')+'>'+s+'</option>'}).join('')+
+      '</select>'+
+    '</div>'+
+    '<div class="form-row ei-mealwrap" style="display:none">'+
+      '<div class="form-group">'+
+        '<label class="form-label">餐次 *</label>'+
+        '<select class="form-select ei-mealtype">'+
+          MEAL_TYPES.map(function(m){return '<option value="'+m+'"'+(item.mealType===m?' selected':'')+'>'+m+'</option>'}).join('')+
+        '</select>'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">就餐人数 *</label>'+
+        '<input type="number" class="form-input ei-dinercount" placeholder="如：5" min="1" value="'+(item.dinerCount||'')+'">'+
+      '</div>'+
+    '</div>'+
+    '<div class="ei-purchasewrap" style="display:none;margin-bottom:10px">'+
+      '<div class="form-label" style="margin-bottom:8px">采购明细 *<span class="ei-purchasetotal" style="float:right;color:var(--primary);font-weight:600"></span></div>'+
+      '<div class="ei-purchaselist"></div>'+
+      '<button type="button" class="btn btn-outline btn-sm" style="margin-top:8px" onclick="addPurchaseRow(this.closest(\'.expense-item\'))">+ 添加明细</button>'+
+    '</div>'+
+    '<div class="form-group">'+
+      '<label class="form-label">金额 *</label>'+
+      '<div class="amount-input"><input type="number" class="form-input ei-amount" placeholder="0.00" step="0.01" min="0" value="'+(item.amount||'')+'" oninput="calcExpenseTotal()"></div>'+
+    '</div>'+
+    '<div class="form-group">'+
+      '<label class="form-label">该项说明</label>'+
+      '<input type="text" class="form-input ei-desc" placeholder="该项费用说明（选填）" value="'+(item.description||'')+'">'+
+    '</div>'+
+  '</div>';
+}
+
+function attachSubmitEvents(){
+  receiptImage = null;
+  var container = document.getElementById('expenseItems');
+  if(container) container.innerHTML = '';
+  if(editingId){
+    var data = getData();
+    var d = data.find(function(x){return x.id===editingId});
+    if(d){
+      receiptImage = d.receiptImage || null;
+      if(d.items && d.items.length){
+        d.items.forEach(function(item){addExpenseItem(item)});
+      } else {addExpenseItem()}
+    } else {addExpenseItem()}
+  } else {addExpenseItem()}
+  calcExpenseTotal();
+}
+
+// ===== Expense Items =====
+function addExpenseItem(item){
+  var container = document.getElementById('expenseItems');
+  if(!container) return;
+  var idx = container.children.length;
+  var div = document.createElement('div');
+  div.innerHTML = renderExpenseItem(item, idx);
+  container.appendChild(div.firstChild);
+  var el = container.lastElementChild;
+  onItemCategoryChange(el.querySelector('.ei-category'));
+  if(item && item.purchaseItems && item.purchaseItems.length){
+    restorePurchaseRows(el, item.purchaseItems);
+  }
+  calcExpenseTotal();
+}
+
+function removeExpenseItem(btn){
+  var item = btn.closest('.expense-item');
+  if(item) item.remove();
+  document.querySelectorAll('.expense-item').forEach(function(el, idx){
+    var label = el.querySelector('.expense-item-label');
+    if(label) label.textContent = '费用项 '+(idx+1);
+  });
+  calcExpenseTotal();
+}
+
+function onItemCategoryChange(selectEl){
+  var item = selectEl.closest('.expense-item');
+  if(!item) return;
+  var cat = selectEl.value;
+  var subWrap = item.querySelector('.ei-subwrap');
+  if(subWrap){
+    var subs = SUB_CATEGORIES[cat];
+    subWrap.style.display = subs ? 'block' : 'none';
+  }
+  var mealWrap = item.querySelector('.ei-mealwrap');
+  if(mealWrap){
+    mealWrap.style.display = (cat === '餐饮费') ? 'flex' : 'none';
+  }
+  var purchaseWrap = item.querySelector('.ei-purchasewrap');
+  if(purchaseWrap){
+    var isPurchase = (cat === '项目物料采购');
+    purchaseWrap.style.display = isPurchase ? 'block' : 'none';
+    if(isPurchase){
+      var list = item.querySelector('.ei-purchaselist');
+      if(!list.children.length) addPurchaseRow(item);
+      calcPurchaseTotal(item);
+    }
+  }
+}
+
+function calcExpenseTotal(){
+  var total = 0;
+  document.querySelectorAll('.expense-item').forEach(function(item){
+    var amt = parseFloat(item.querySelector('.ei-amount').value) || 0;
+    total += amt;
+  });
+  var totalEl = document.getElementById('expenseTotal');
+  if(totalEl) totalEl.textContent = total > 0 ? '合计: \uFFE5'+total.toFixed(2) : '';
+}
+
+function getExpenseItems(){
+  var items = [];
+  document.querySelectorAll('.expense-item').forEach(function(el){
+    var category = el.querySelector('.ei-category').value;
+    var subCategory = '';
+    var subWrap = el.querySelector('.ei-subwrap');
+    if(subWrap && subWrap.style.display !== 'none'){
+      subCategory = el.querySelector('.ei-subcategory').value;
+    }
+    var mealType = '';
+    var dinerCount = 0;
+    var mealWrap = el.querySelector('.ei-mealwrap');
+    if(mealWrap && mealWrap.style.display !== 'none'){
+      mealType = el.querySelector('.ei-mealtype').value;
+      dinerCount = parseInt(el.querySelector('.ei-dinercount').value) || 0;
+    }
+    var purchaseItems = [];
+    var purchaseWrap = el.querySelector('.ei-purchasewrap');
+    if(purchaseWrap && purchaseWrap.style.display !== 'none'){
+      purchaseItems = getPurchaseItems(el);
+    }
+    var amount = parseFloat(el.querySelector('.ei-amount').value) || 0;
+    var description = el.querySelector('.ei-desc').value.trim();
+    items.push({
+      category: category,
+      subCategory: subCategory,
+      mealType: mealType,
+      dinerCount: dinerCount,
+      purchaseItems: purchaseItems,
+      amount: amount,
+      description: description
+    });
+  });
+  return items;
+}
+
+// ===== Purchase Detail =====
+function addPurchaseRow(expenseItem, item){
+  if(typeof expenseItem === 'object' && expenseItem.closest){
+    expenseItem = expenseItem.closest('.expense-item');
+  }
+  if(!expenseItem) return;
+  var list = expenseItem.querySelector('.ei-purchaselist');
+  if(!list) return;
+  var row = document.createElement('div');
+  row.className = 'purchase-row';
+  row.style.cssText = 'background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px';
+  row.innerHTML =
+    '<div style="display:flex;gap:6px;margin-bottom:6px">'+
+      '<input type="text" class="form-input p-name" placeholder="物料名称 *" style="flex:2" value="'+(item?item.name||'':'')+'">'+
+      '<input type="text" class="form-input p-unit" placeholder="单位" style="flex:1" value="'+(item?item.unit||'':'')+'">'+
+    '</div>'+
+    '<div style="display:flex;gap:6px;align-items:center">'+
+      '<input type="number" class="form-input p-qty" placeholder="数量" style="flex:1;min-width:0" min="0" step="0.01" value="'+(item?item.qty||'':'')+'" oninput="calcPurchaseTotal(this.closest(\'.expense-item\'))">'+
+      '<input type="number" class="form-input p-amount" placeholder="金额 *" style="flex:1;min-width:0" min="0" step="0.01" value="'+(item?item.amount||'':'')+'" oninput="calcPurchaseTotal(this.closest(\'.expense-item\'))">'+
+      '<button type="button" style="flex:0 0 auto;background:none;border:none;color:var(--danger);font-size:18px;cursor:pointer;padding:4px" onclick="removePurchaseRow(this)">\u00D7</button>'+
+    '</div>';
+  list.appendChild(row);
+  calcPurchaseTotal(expenseItem);
+}
+
+function removePurchaseRow(btn){
+  var row = btn.closest('.purchase-row');
+  var expenseItem = btn.closest('.expense-item');
+  if(row) row.remove();
+  calcPurchaseTotal(expenseItem);
+}
+
+function calcPurchaseTotal(expenseItem){
+  if(typeof expenseItem === 'object' && expenseItem.closest){
+    expenseItem = expenseItem.closest('.expense-item');
+  }
+  if(!expenseItem) return;
+  var total = 0;
+  expenseItem.querySelectorAll('.purchase-row').forEach(function(row){
+    var amt = parseFloat(row.querySelector('.p-amount').value) || 0;
+    total += amt;
+  });
+  var totalEl = expenseItem.querySelector('.ei-purchasetotal');
+  if(totalEl) totalEl.textContent = total > 0 ? '合计: \uFFE5'+total.toFixed(2) : '';
+  var amountInput = expenseItem.querySelector('.ei-amount');
+  if(amountInput && total > 0) amountInput.value = total.toFixed(2);
+  calcExpenseTotal();
+}
+
+function getPurchaseItems(expenseItem){
+  if(!expenseItem) return [];
+  var items = [];
+  expenseItem.querySelectorAll('.purchase-row').forEach(function(row){
+    var name = row.querySelector('.p-name').value.trim();
+    var unit = row.querySelector('.p-unit').value.trim();
+    var qty = parseFloat(row.querySelector('.p-qty').value) || 0;
+    var amt = parseFloat(row.querySelector('.p-amount').value) || 0;
+    if(name && amt > 0) items.push({name:name,unit:unit,qty:qty,amount:amt});
+  });
+  return items;
+}
+
+function restorePurchaseRows(expenseItem, items){
+  var list = expenseItem.querySelector('.ei-purchaselist');
+  if(!list) return;
+  list.innerHTML = '';
+  if(items && items.length){
+    items.forEach(function(item){addPurchaseRow(expenseItem, item)});
+  } else {
+    addPurchaseRow(expenseItem);
+  }
+}
+
+function handleReceiptUpload(input){
+  var file = input.files[0];
+  if(!file) return;
+  if(file.size > 5*1024*1024){showToast('图片不能超过5MB');return}
+  var reader = new FileReader();
+  reader.onload = function(e){
+    receiptImage = e.target.result;
+    var upload = document.getElementById('receiptUpload');
+    upload.innerHTML = '<img src="'+receiptImage+'" alt="发票"><div style="margin-top:8px"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();document.getElementById(\'receiptFile\').click()">重新上传</button></div>';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function submitForm(){
+  var projectName = document.getElementById('f_project').value.trim();
+  var name = getCurrentEmployee();
+  var date = document.getElementById('f_date').value;
+
+  if(!projectName){showToast('请填写归属项目名称');return}
+  if(!name){showToast('请先注册或选择员工');return}
+  if(!date){showToast('请选择报销日期');return}
+
+  var items = getExpenseItems();
+  if(!items.length){showToast('请至少添加一个费用项');return}
+
+  for(var i=0; i<items.length; i++){
+    var item = items[i];
+    if(!item.amount || item.amount<=0){
+      showToast('费用项 '+(i+1)+' 金额无效');return;
+    }
+    if(item.mealType && !item.dinerCount){
+      showToast('费用项 '+(i+1)+' 请输入就餐人数');return;
+    }
+    if(item.category === '项目物料采购' && !item.purchaseItems.length){
+      showToast('费用项 '+(i+1)+' 请至少添加一条采购明细');return;
+    }
+  }
+
+  var totalAmount = items.reduce(function(s,item){return s+item.amount},0);
+  var btn = event && event.target;
+  if(btn){btn.disabled = true; btn.textContent = '提交中...';}
+
+  try {
+    if(editingId){
+      var updateFields = {
+        projectName: projectName,
+        employeeName: name,
+        date: date,
+        items: items,
+        totalAmount: totalAmount
+      };
+      if(receiptImage) updateFields.receiptImage = receiptImage;
+      // 编辑后需重新审批
+      var existing = getData().find(function(d){return d.id===editingId});
+      if(existing && existing.status !== 'pending'){
+        showToast('编辑后需重新审批');
+        updateFields.status = 'pending';
+        updateFields.reviewer1 = null;
+        updateFields.reviewedAt1 = null;
+        updateFields.reviewNote1 = '';
+        updateFields.reviewer2 = null;
+        updateFields.reviewedAt2 = null;
+        updateFields.reviewNote2 = '';
+        updateFields.reviewedAt = null;
+        updateFields.reviewNote = '';
+      }
+      await apiPut('/api/reimbursements/'+editingId, updateFields);
+      showToast('修改成功');
+      editingId = null;
+    } else {
+      var record = {
+        id: genId(),
+        projectName: projectName,
+        employeeName: name,
+        date: date,
+        items: items,
+        totalAmount: totalAmount,
+        receiptImage: receiptImage,
+        status: 'pending',
+        submittedAt: new Date().toISOString(),
+        reviewer1: null,
+        reviewedAt1: null,
+        reviewNote1: '',
+        reviewer2: null,
+        reviewedAt2: null,
+        reviewNote2: '',
+        reviewedAt: null,
+        reviewNote: ''
+      };
+      await apiPost('/api/reimbursements', record);
+      showToast('提交成功');
+    }
+
+    receiptImage = null;
+    await refreshData();
+    if(name) setCurrentEmployee(name);
+    switchTab('mine');
+  } catch(e){
+    showToast('提交失败，请重试');
+    if(btn){btn.disabled = false; btn.textContent = editingId ? '保存修改' : '提交报销';}
+  }
+}
+
+function cancelEdit(){editingId = null; receiptImage = null; switchTab('list')}
+
+// ===== My Records =====
+function renderMine(){
+  var emp = getCurrentEmployee();
+  if(!emp){
+    return '<div class="empty"><span class="icon">\uD83D\uDC64</span>请先在首页选择当前员工</div>'+
+      '<div style="text-align:center;margin-top:12px"><button class="btn btn-primary btn-sm" onclick="switchTab(\'dashboard\')">去选择</button></div>';
+  }
+  var data = getData().filter(function(d){return d.employeeName === emp});
+  var filters = ['all','pending','approved1','approved','rejected'];
+  var filterLabels = {all:'全部',pending:'待审批',approved1:'一审通过',approved:'终审通过',rejected:'已驳回'};
+
+  var filterHtml = '<div class="filter-bar">'+
+    filters.map(function(f){
+      var count = f==='all' ? data.length : data.filter(function(d){return d.status===f}).length;
+      return '<div class="filter-chip'+(mineFilter===f?' active':'')+'" onclick="setMineFilter(\''+f+'\')">'+filterLabels[f]+'('+count+')</div>';
+    }).join('')+
+  '</div>';
+
+  var filtered = mineFilter==='all' ? data.slice().reverse() : data.filter(function(d){return d.status===mineFilter}).reverse();
+
+  var totalApproved = data.filter(function(d){return d.status==='approved'}).reduce(function(s,d){return s+recordAmount(d)},0);
+  var totalPending = data.filter(function(d){return d.status==='pending'||d.status==='approved1'}).reduce(function(s,d){return s+recordAmount(d)},0);
+
+  var summary = '<div class="stat-grid" style="margin-bottom:12px">'+
+    '<div class="stat-card stat-total"><div class="stat-num">\uFFE5'+totalApproved.toFixed(0)+'</div><div class="stat-label">已到账总额</div></div>'+
+    '<div class="stat-card stat-pending"><div class="stat-num">\uFFE5'+totalPending.toFixed(0)+'</div><div class="stat-label">审批中金额</div></div>'+
+  '</div>';
+
+  var listHtml = filtered.length ? filtered.map(function(d){
+    var cats = recordCategoriesDisplay(d);
+    var itemcount = d.items ? d.items.length : 1;
+    return '<div class="list-item" onclick="showDetail(\''+d.id+'\')">'+
+      '<div class="list-item-header">'+
+        '<span class="list-item-title">'+cats+(itemcount>1?' ('+itemcount+'项)':'')+'</span>'+
+        '<span class="list-item-amount">\uFFE5'+recordAmount(d).toFixed(2)+'</span>'+
+      '</div>'+
+      '<div class="list-item-meta">'+
+        '<span>\uD83D\uDCC5 '+d.date+'</span>'+
+        (d.projectName ? '<span>\uD83D\uDCC1 '+d.projectName+'</span>' : '')+
+        '<span class="badge badge-'+d.status+'">'+statusText(d.status)+'</span>'+
+      '</div>'+
+      (d.items && d.items[0] && d.items[0].description ? '<div style="margin-top:6px;font-size:12px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+d.items[0].description+'</div>' : '')+
+    '</div>';
+  }).join('') : '<div class="empty"><span class="icon">\uD83D\uDCCB</span>暂无报销记录</div>';
+
+  return summary + filterHtml + listHtml +
+    '<div style="text-align:center;margin-top:12px"><button class="btn btn-primary btn-sm" onclick="switchTab(\'submit\')">+ 新建报销</button></div>';
+}
+
+function setMineFilter(f){mineFilter = f; renderTab()}
+
+// ===== List =====
+function renderList(){
+  var data = getData();
+  var filters = ['all','pending','approved1','approved','rejected'];
+  var filterLabels = {all:'全部',pending:'待审批',approved1:'一审通过',approved:'终审通过',rejected:'已驳回'};
+
+  var filterHtml = '<div class="filter-bar">'+
+    filters.map(function(f){
+      return '<div class="filter-chip'+(currentFilter===f?' active':'')+'" onclick="setFilter(\''+f+'\')">'+filterLabels[f]+
+        (f!=='all' ? '('+data.filter(function(d){return d.status===f}).length+')' : '('+data.length+')')+
+      '</div>';
+    }).join('')+
+  '</div>';
+
+  var filtered = currentFilter==='all' ? data.slice().reverse() : data.filter(function(d){return d.status===currentFilter}).reverse();
+
+  var listHtml = filtered.length ? filtered.map(function(d){
+    var cats = recordCategoriesDisplay(d);
+    var itemcount = d.items ? d.items.length : 1;
+    return '<div class="list-item" onclick="showDetail(\''+d.id+'\')">'+
+      '<div class="list-item-header">'+
+        '<span class="list-item-title">'+cats+(itemcount>1?' ('+itemcount+'项)':'')+'</span>'+
+        '<span class="list-item-amount">\uFFE5'+recordAmount(d).toFixed(2)+'</span>'+
+      '</div>'+
+      '<div class="list-item-meta">'+
+        '<span>\uD83D\uDCC5 '+d.date+'</span>'+
+        '<span>\uD83D\uDC64 '+d.employeeName+'</span>'+
+        (d.projectName ? '<span>\uD83D\uDCC1 '+d.projectName+'</span>' : '')+
+        '<span class="badge badge-'+d.status+'">'+statusText(d.status)+'</span>'+
+      '</div>'+
+      (d.items && d.items[0] && d.items[0].description ? '<div style="margin-top:6px;font-size:12px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+d.items[0].description+'</div>' : '')+
+    '</div>';
+  }).join('') : '<div class="empty"><span class="icon">\uD83D\uDCCB</span>暂无记录</div>';
+
+  return filterHtml + listHtml;
+}
+
+function setFilter(f){currentFilter = f; renderTab()}
+
+// ===== Detail Modal =====
+function showDetail(id){
+  var data = getData();
+  var d = data.find(function(x){return x.id===id});
+  if(!d) return;
+
+  var canEdit = d.status === 'pending';
+  var settings = getSettings();
+  var empInfo = getEmployees().find(function(e){return e.name === d.employeeName});
+
+  var itemsHtml = (d.items||[]).map(function(item, idx){
+    var html = '<div style="background:#F9FAFC;border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px">'+
+      '<div style="font-weight:600;font-size:13px;margin-bottom:8px">费用项 '+(idx+1)+'：'+itemDisplay(item)+'</div>'+
+      '<div class="detail-row"><span class="detail-label">金额</span><span class="detail-value" style="color:var(--primary)">\uFFE5'+item.amount.toFixed(2)+'</span></div>'+
+      (item.mealType ? '<div class="detail-row"><span class="detail-label">餐次</span><span class="detail-value">'+item.mealType+'</span></div>' : '')+
+      (item.dinerCount ? '<div class="detail-row"><span class="detail-label">就餐人数</span><span class="detail-value">'+item.dinerCount+' 人</span></div>' : '')+
+      (item.description ? '<div class="detail-row"><span class="detail-label">说明</span><span class="detail-value" style="max-width:60%">'+item.description+'</span></div>' : '');
+    if(item.purchaseItems && item.purchaseItems.length){
+      html += '<div style="margin-top:8px"><div class="detail-label" style="margin-bottom:6px">采购明细</div>'+
+        '<div style="border:1px solid var(--border);border-radius:6px;overflow:hidden">'+
+          '<table style="width:100%;border-collapse:collapse;font-size:12px">'+
+            '<thead><tr style="background:#F5F6FA">'+
+              '<th style="padding:5px 8px;text-align:left;border-bottom:1px solid var(--border)">物料名称</th>'+
+              '<th style="padding:5px 8px;text-align:left;border-bottom:1px solid var(--border)">单位</th>'+
+              '<th style="padding:5px 8px;text-align:right;border-bottom:1px solid var(--border)">数量</th>'+
+              '<th style="padding:5px 8px;text-align:right;border-bottom:1px solid var(--border)">金额</th>'+
+            '</tr></thead><tbody>'+
+            item.purchaseItems.map(function(p){
+              return '<tr>'+
+                '<td style="padding:5px 8px;border-bottom:1px solid var(--border)">'+p.name+'</td>'+
+                '<td style="padding:5px 8px;border-bottom:1px solid var(--border)">'+(p.unit||'-')+'</td>'+
+                '<td style="padding:5px 8px;text-align:right;border-bottom:1px solid var(--border)">'+p.qty+'</td>'+
+                '<td style="padding:5px 8px;text-align:right;border-bottom:1px solid var(--border);color:var(--primary);font-weight:600">\uFFE5'+p.amount.toFixed(2)+'</td>'+
+              '</tr>';
+            }).join('')+
+            '<tr style="background:#F5F6FA"><td colspan="3" style="padding:5px 8px;text-align:right;font-weight:600">小计</td><td style="padding:5px 8px;text-align:right;color:var(--primary);font-weight:700">\uFFE5'+item.amount.toFixed(2)+'</td></tr>'+
+            '</tbody></table>'+
+        '</div></div>';
+    }
+    html += '</div>';
+    return html;
+  }).join('');
+
+  var sameApprover = settings.approver1 === settings.approver2;
+  var step1Done = d.status === 'approved1' || d.status === 'approved';
+  var step2Done = d.status === 'approved';
+  var isRejected = d.status === 'rejected';
+  var isDone = d.status === 'approved';
+
+  var chainHtml;
+  if(sameApprover){
+    chainHtml = '<div class="approval-chain">'+
+      '<div class="approval-step">'+
+        '<div class="approval-step-dot '+(isDone||isRejected?'done':(d.status==='pending'||d.status==='approved1'?'current':'wait'))+'" '+(isRejected?'style="background:var(--danger)"':'')+'></div>'+
+        '<span class="approval-step-label">'+settings.approver1+'（审批）</span>'+
+        '<span class="approval-step-info">'+(d.reviewer1?(d.reviewer1+' '+formatDateTime(d.reviewedAt1)):'待审批')+'</span>'+
+      '</div>'+
+      (isRejected ? '<div class="approval-step"><div class="approval-step-dot done" style="background:var(--danger)"></div><span class="approval-step-label" style="color:var(--danger)">已驳回</span></div>' : '')+
+    '</div>';
+  } else {
+    chainHtml = '<div class="approval-chain">'+
+      '<div class="approval-step">'+
+        '<div class="approval-step-dot '+(step1Done?'done':(d.status==='pending'?'current':'wait'))+'"></div>'+
+        '<span class="approval-step-label">'+settings.approver1+'（一审）</span>'+
+        '<span class="approval-step-info">'+(d.reviewer1?(d.reviewer1+' '+formatDateTime(d.reviewedAt1)):'待审批')+'</span>'+
+      '</div>'+
+      '<div class="approval-step">'+
+        '<div class="approval-step-dot '+(step2Done?'done':(d.status==='approved1'?'current':'wait'))+'"></div>'+
+        '<span class="approval-step-label">'+settings.approver2+'（终审）</span>'+
+        '<span class="approval-step-info">'+(d.reviewer2?(d.reviewer2+' '+formatDateTime(d.reviewedAt2)):'待审批')+'</span>'+
+      '</div>'+
+      (isRejected ? '<div class="approval-step"><div class="approval-step-dot done" style="background:var(--danger)"></div><span class="approval-step-label" style="color:var(--danger)">已驳回</span></div>' : '')+
+    '</div>';
+  }
+
+  var modal = document.getElementById('modal');
+  modal.innerHTML =
+    '<div class="modal-header">报销详情</div>'+
+    '<div class="modal-body">'+
+      '<div class="detail-row"><span class="detail-label">报销单号</span><span class="detail-value">'+d.id+'</span></div>'+
+      '<div class="detail-row"><span class="detail-label">归属项目</span><span class="detail-value">'+(d.projectName||'-')+'</span></div>'+
+      '<div class="detail-row"><span class="detail-label">报销人</span><span class="detail-value">'+d.employeeName+'</span></div>'+
+      (empInfo && empInfo.bankName ? '<div class="detail-row"><span class="detail-label">收款银行</span><span class="detail-value">'+empInfo.bankName+' '+maskBankCard(empInfo.bankCard)+'</span></div>' : '')+
+      '<div class="detail-row"><span class="detail-label">报销日期</span><span class="detail-value">'+d.date+'</span></div>'+
+      '<div style="margin-top:12px;margin-bottom:8px;font-weight:600;font-size:13px">费用明细（'+(d.items?d.items.length:1)+' 项）</div>'+
+      itemsHtml+
+      '<div class="detail-row" style="margin-top:4px"><span class="detail-label">总金额</span><span class="detail-value" style="color:var(--primary);font-size:18px;font-weight:700">\uFFE5'+recordAmount(d).toFixed(2)+'</span></div>'+
+      '<div class="detail-row"><span class="detail-label">状态</span><span class="detail-value"><span class="badge badge-'+d.status+'">'+statusText(d.status)+'</span></span></div>'+
+      chainHtml+
+      '<div class="detail-row"><span class="detail-label">提交时间</span><span class="detail-value">'+formatDateTime(d.submittedAt)+'</span></div>'+
+      (d.reviewNote1 ? '<div class="detail-row"><span class="detail-label">一审意见</span><span class="detail-value" style="max-width:60%">'+d.reviewNote1+'</span></div>' : '')+
+      (d.reviewNote2 ? '<div class="detail-row"><span class="detail-label">终审意见</span><span class="detail-value" style="max-width:60%">'+d.reviewNote2+'</span></div>' : '')+
+      (d.receiptImage ? '<div style="margin-top:12px"><div class="detail-label" style="margin-bottom:8px">发票照片</div><img src="'+d.receiptImage+'" style="width:100%;border-radius:8px" onclick="window.open(\''+d.receiptImage+'\')"></div>' : '')+
+    '</div>'+
+    '<div class="modal-footer">'+
+      '<button class="btn btn-outline" onclick="closeModal()">关闭</button>'+
+      (canEdit ? '<button class="btn btn-primary" onclick="editItem(\''+d.id+'\')">编辑</button>' : '')+
+      (canEdit ? '<button class="btn btn-danger" onclick="deleteItem(\''+d.id+'\')">删除</button>' : '')+
+    '</div>';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function editItem(id){closeModal(); editingId = id; switchTab('submit')}
+
+async function deleteItem(id){
+  if(!confirm('确定删除这条报销记录？')) return;
+  await apiDelete('/api/reimbursements/'+id);
+  await refreshData();
+  closeModal();
+  renderTab();
+  showToast('已删除');
+}
+
+// ===== Admin / Two-Level Approval =====
+function renderAdmin(){
+  var data = getData();
+  var settings = getSettings();
+  var sameApprover = settings.approver1 === settings.approver2;
+  var pending = data.filter(function(d){return d.status==='pending'}).reverse();
+  var approved1 = data.filter(function(d){return d.status==='approved1'}).reverse();
+
+  var approverDisplay = sameApprover
+    ? '<span>审批人：<b>'+settings.approver1+'</b></span>'
+    : '<span>一审：<b>'+settings.approver1+'</b></span><span>终审：<b>'+settings.approver2+'</b></span>';
+  var sameHint = sameApprover ? '<div style="font-size:12px;color:var(--text-light);margin-top:4px">一审与终审为同一人，一次审批即通过</div>' : '';
+
+  var adminActions = '<div style="display:flex;gap:8px;margin-bottom:12px">'+
+    '<button class="btn btn-outline btn-sm" style="flex:1" onclick="exportCSV()">导出报销明细</button>'+
+    '<button class="btn btn-outline btn-sm" style="flex:1" onclick="exportJournal()">导出日记账</button>'+
+    '<button class="btn btn-outline btn-sm" style="flex:0 0 auto" onclick="showSettings()">设置</button>'+
+  '</div>';
+
+  var headerInfo = '<div class="card" style="padding:10px 14px">'+
+    '<div style="font-size:13px;color:var(--text-secondary)">审批人设置</div>'+
+    '<div style="display:flex;gap:12px;margin-top:6px;font-size:13px">'+
+      approverDisplay+
+      '<span style="margin-left:auto;color:var(--primary);cursor:pointer" onclick="showSettings()">修改</span>'+
+    '</div>'+
+    sameHint+
+  '</div>';
+
+  if(sameApprover){
+    var allPending = pending.concat(approved1);
+    if(!allPending.length){
+      return adminActions + headerInfo + '<div class="empty"><span class="icon">\u2705</span>暂无待审批报销</div>';
+    }
+    return adminActions + headerInfo + '<div class="section-title">待审批 ('+allPending.length+')</div>'+
+      allPending.map(function(d){return renderApprovalCard(d, 'combined')}).join('');
+  }
+
+  if(!pending.length && !approved1.length){
+    return adminActions + headerInfo + '<div class="empty"><span class="icon">\u2705</span>暂无待审批报销</div>';
+  }
+
+  var pendingHtml = pending.length ? '<div class="section-title">待一审 ('+pending.length+')</div>'+
+    pending.map(function(d){return renderApprovalCard(d, 'first')}).join('') : '';
+
+  var approved1Html = approved1.length ? '<div class="section-title">待终审 ('+approved1.length+')</div>'+
+    approved1.map(function(d){return renderApprovalCard(d, 'second')}).join('') : '';
+
+  return adminActions + headerInfo + pendingHtml + approved1Html;
+}
+
+function renderApprovalCard(d, level){
+  var cats = recordCategoriesDisplay(d);
+  var itemcount = d.items ? d.items.length : 1;
+  var settings = getSettings();
+  var approverName, approveAction, rejectAction, approveBtn, approveClass;
+  if(level === 'combined'){
+    approverName = settings.approver1;
+    approveAction = 'approveCombined';
+    rejectAction = 'rejectCombined';
+    approveBtn = '通过';
+    approveClass = 'btn-success';
+  } else {
+    approverName = level === 'first' ? settings.approver1 : settings.approver2;
+    approveAction = level === 'first' ? 'approve1' : 'approve2';
+    rejectAction = level === 'first' ? 'reject1' : 'reject2';
+    approveBtn = level === 'first' ? '一审通过' : '终审通过';
+    approveClass = level === 'first' ? 'btn-info' : 'btn-success';
+  }
+
+  return '<div class="card">'+
+    '<div class="list-item-header">'+
+      '<span class="list-item-title">'+(d.projectName?d.projectName+' - ':'')+d.employeeName+' - '+cats+(itemcount>1?' ('+itemcount+'项)':'')+'</span>'+
+      '<span class="list-item-amount">\uFFE5'+recordAmount(d).toFixed(2)+'</span>'+
+    '</div>'+
+    '<div class="list-item-meta">'+
+      '<span>\uD83D\uDCC5 '+d.date+'</span>'+
+      '<span>\uD83D\uDD50 '+formatDateTime(d.submittedAt)+'</span>'+
+      '<span class="emp-tag">'+approverName+'审批</span>'+
+    '</div>'+
+    (d.items && d.items.length > 1 ? d.items.map(function(item,i){
+      return '<div style="margin:6px 0;font-size:12px;color:var(--text-secondary);padding-left:8px;border-left:2px solid var(--primary)">'+(i+1)+'. '+itemDisplay(item)+'：\uFFE5'+item.amount.toFixed(2)+(item.description?' ('+item.description+')':'')+'</div>';
+    }).join('') : (d.items && d.items[0] && d.items[0].description ? '<div style="margin:8px 0;font-size:13px;color:var(--text-secondary)">'+d.items[0].description+'</div>' : ''))+
+    (d.receiptImage ? '<img src="'+d.receiptImage+'" style="width:100%;border-radius:8px;margin:8px 0" onclick="window.open(\''+d.receiptImage+'\')">' : '')+
+    '<div style="display:flex;gap:8px;margin-top:10px">'+
+      '<button class="btn btn-danger btn-sm" style="flex:1" onclick="reviewItem(\''+d.id+'\',\''+rejectAction+'\')">驳回</button>'+
+      '<button class="btn '+approveClass+' btn-sm" style="flex:1" onclick="reviewItem(\''+d.id+'\',\''+approveAction+'\')">'+approveBtn+'</button>'+
+    '</div>'+
+  '</div>';
+}
+
+async function reviewItem(id, action){
+  var settings = getSettings();
+  var isReject = action.indexOf('reject') >= 0;
+  var isCombined = action.indexOf('Combined') >= 0;
+  var level = isCombined ? 0 : (action.indexOf('1') >= 0 ? 1 : 2);
+
+  var note = '';
+  if(isReject){
+    note = prompt('请输入驳回原因（可选）：') || '';
+  } else {
+    note = prompt('请输入审批意见（可选）：') || '';
+  }
+
+  var now = new Date().toISOString();
+  var approverName = isCombined ? settings.approver1 : (level === 1 ? settings.approver1 : settings.approver2);
+
+  var updateFields = {};
+
+  if(isReject){
+    updateFields.status = 'rejected';
+    if(isCombined || level === 1){
+      updateFields.reviewer1 = approverName;
+      updateFields.reviewedAt1 = now;
+      updateFields.reviewNote1 = note || '驳回';
+    }
+    if(isCombined || level === 2){
+      updateFields.reviewer2 = approverName;
+      updateFields.reviewedAt2 = now;
+      updateFields.reviewNote2 = note || '驳回';
+    }
+    updateFields.reviewedAt = now;
+    updateFields.reviewNote = note || '驳回';
+    showToast('已驳回');
+  } else if(isCombined){
+    updateFields.status = 'approved';
+    updateFields.reviewer1 = approverName;
+    updateFields.reviewedAt1 = now;
+    updateFields.reviewNote1 = note || '通过';
+    updateFields.reviewer2 = approverName;
+    updateFields.reviewedAt2 = now;
+    updateFields.reviewNote2 = note || '通过';
+    updateFields.reviewedAt = now;
+    updateFields.reviewNote = note || '通过';
+    showToast('审批通过');
+  } else if(level === 1){
+    updateFields.status = 'approved1';
+    updateFields.reviewer1 = approverName;
+    updateFields.reviewedAt1 = now;
+    updateFields.reviewNote1 = note || '通过';
+    showToast('一审通过，等待终审');
+  } else {
+    updateFields.status = 'approved';
+    updateFields.reviewer2 = approverName;
+    updateFields.reviewedAt2 = now;
+    updateFields.reviewNote2 = note || '通过';
+    updateFields.reviewedAt = now;
+    updateFields.reviewNote = note || '通过';
+    showToast('终审通过');
+  }
+
+  await apiPut('/api/reimbursements/'+id, updateFields);
+  await refreshData();
+  renderTab();
+}
+
+// ===== Employee Picker =====
+function showEmployeePicker(){
+  var employees = getEmployees();
+  var current = getCurrentEmployee();
+
+  if(!employees.length){
+    showRegistration();
+    return;
+  }
+
+  var listHtml = employees.map(function(emp){
+    var name = emp.name;
+    var isActive = name === current;
+    return '<div class="list-item" onclick="pickEmployee(\''+name.replace(/'/g,"\\'")+'\')" style="'+(isActive?'border:2px solid var(--primary)':'')+'">'+
+      '<div class="list-item-header">'+
+        '<span class="list-item-title">'+(isActive?'\u2705 ':'')+name+'</span>'+
+        (isActive ? '<span class="emp-tag">当前</span>' : '')+
+      '</div>'+
+      (emp.bankName ? '<div class="list-item-meta"><span>'+emp.bankName+'</span><span>'+maskBankCard(emp.bankCard)+'</span></div>' : (!emp.idCard ? '<div class="list-item-meta"><span style="color:var(--warning)">未完善信息</span></div>' : ''))+
+    '</div>';
+  }).join('');
+
+  var modal = document.getElementById('modal');
+  modal.innerHTML =
+    '<div class="modal-header">选择当前员工</div>'+
+    '<div class="modal-body">'+
+      listHtml+
+      '<div style="display:flex;gap:8px;margin-top:12px">'+
+        '<button class="btn btn-outline btn-sm" style="flex:1" onclick="showRegistration()">注册新员工</button>'+
+        (isAdmin() ? '<button class="btn btn-outline btn-sm" style="flex:1" onclick="showSettings()">管理员工</button>' : '')+
+      '</div>'+
+    '</div>'+
+    '<div class="modal-footer">'+
+      '<button class="btn btn-outline" onclick="closeModal()">关闭</button>'+
+    '</div>';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function pickEmployee(name){
+  setCurrentEmployee(name);
+  closeModal();
+  updateTabVisibility();
+  switchTab('dashboard');
+  showToast('已切换为：'+name);
+}
+
+// ===== Registration =====
+function showRegistration(){
+  var modal = document.getElementById('modal');
+  modal.innerHTML =
+    '<div class="modal-header">员工注册</div>'+
+    '<div class="modal-body">'+
+      '<div style="text-align:center;color:var(--text-secondary);font-size:13px;margin-bottom:16px">请填写个人信息完成注册，信息仅用于报销打款</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">姓名 *</label>'+
+        '<input type="text" class="form-input" id="reg_name" placeholder="请输入真实姓名">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">手机号</label>'+
+        '<input type="tel" class="form-input" id="reg_phone" placeholder="请输入手机号">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">身份证号 *</label>'+
+        '<input type="text" class="form-input" id="reg_idcard" placeholder="请输入身份证号码" maxlength="18">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">银行卡号 *</label>'+
+        '<input type="text" class="form-input" id="reg_bankcard" placeholder="请输入银行卡号">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">开户银行 *</label>'+
+        '<input type="text" class="form-input" id="reg_bankname" placeholder="如：中国工商银行上海XX支行">'+
+      '</div>'+
+    '</div>'+
+    '<div class="modal-footer">'+
+      '<button class="btn btn-outline" onclick="closeModal()">取消</button>'+
+      '<button class="btn btn-primary" onclick="registerEmployee()">注册</button>'+
+    '</div>';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+async function registerEmployee(){
+  var name = document.getElementById('reg_name').value.trim();
+  var phone = document.getElementById('reg_phone').value.trim();
+  var idCard = document.getElementById('reg_idcard').value.trim();
+  var bankCard = document.getElementById('reg_bankcard').value.trim();
+  var bankName = document.getElementById('reg_bankname').value.trim();
+
+  if(!name){showToast('请输入姓名');return}
+  if(!idCard){showToast('请输入身份证号');return}
+  if(!bankCard){showToast('请输入银行卡号');return}
+  if(!bankName){showToast('请输入开户银行');return}
+
+  var btn = event && event.target;
+  if(btn){btn.disabled = true; btn.textContent = '注册中...';}
+
+  var result = await apiPost('/api/employees', {name:name, phone:phone, idCard:idCard, bankCard:bankCard, bankName:bankName});
+  if(result.error){
+    showToast(result.error);
+    if(btn){btn.disabled = false; btn.textContent = '注册';}
+    return;
+  }
+  // 第一个注册的员工自动成为管理员
+  if(getEmployees().length === 0){
+    await apiPut('/api/settings', {approver1:name, approver2:name});
+  }
+
+  await refreshData();
+  setCurrentEmployee(name);
+  closeModal();
+  updateTabVisibility();
+  switchTab('dashboard');
+  showToast('注册成功，欢迎使用！');
+}
+
+function showEmployeeInfo(idx){
+  var emps = getEmployees();
+  if(idx < 0 || idx >= emps.length) return;
+  var emp = emps[idx];
+  var modal = document.getElementById('modal');
+  modal.innerHTML =
+    '<div class="modal-header">员工信息</div>'+
+    '<div class="modal-body">'+
+      '<div class="detail-row"><span class="detail-label">姓名</span><span class="detail-value">'+emp.name+'</span></div>'+
+      '<div class="detail-row"><span class="detail-label">手机号</span><span class="detail-value">'+(emp.phone||'-')+'</span></div>'+
+      '<div class="detail-row"><span class="detail-label">身份证号</span><span class="detail-value">'+maskIdCard(emp.idCard)+'</span></div>'+
+      '<div class="detail-row"><span class="detail-label">银行卡号</span><span class="detail-value">'+maskBankCard(emp.bankCard)+'</span></div>'+
+      '<div class="detail-row"><span class="detail-label">开户银行</span><span class="detail-value">'+(emp.bankName||'-')+'</span></div>'+
+    '</div>'+
+    '<div class="modal-footer">'+
+      '<button class="btn btn-outline" onclick="showSettings()">返回</button>'+
+      '<button class="btn btn-primary" onclick="editEmployee('+idx+')">编辑</button>'+
+    '</div>';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function editEmployee(idx){
+  var emps = getEmployees();
+  if(idx < 0 || idx >= emps.length) return;
+  var emp = emps[idx];
+  var modal = document.getElementById('modal');
+  modal.innerHTML =
+    '<div class="modal-header">编辑员工信息</div>'+
+    '<div class="modal-body">'+
+      '<div class="form-group">'+
+        '<label class="form-label">姓名 *</label>'+
+        '<input type="text" class="form-input" id="edit_name" value="'+emp.name+'">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">手机号</label>'+
+        '<input type="tel" class="form-input" id="edit_phone" value="'+(emp.phone||'')+'">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">身份证号 *</label>'+
+        '<input type="text" class="form-input" id="edit_idcard" value="'+(emp.idCard||'')+'" maxlength="18">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">银行卡号 *</label>'+
+        '<input type="text" class="form-input" id="edit_bankcard" value="'+(emp.bankCard||'')+'">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">开户银行 *</label>'+
+        '<input type="text" class="form-input" id="edit_bankname" value="'+(emp.bankName||'')+'">'+
+      '</div>'+
+    '</div>'+
+    '<div class="modal-footer">'+
+      '<button class="btn btn-outline" onclick="showSettings()">取消</button>'+
+      '<button class="btn btn-primary" onclick="saveEmployeeEdit('+idx+')">保存</button>'+
+    '</div>';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+async function saveEmployeeEdit(idx){
+  var emps = getEmployees();
+  if(idx < 0 || idx >= emps.length) return;
+  var name = document.getElementById('edit_name').value.trim();
+  var phone = document.getElementById('edit_phone').value.trim();
+  var idCard = document.getElementById('edit_idcard').value.trim();
+  var bankCard = document.getElementById('edit_bankcard').value.trim();
+  var bankName = document.getElementById('edit_bankname').value.trim();
+
+  if(!name){showToast('请输入姓名');return}
+  if(!idCard){showToast('请输入身份证号');return}
+  if(!bankCard){showToast('请输入银行卡号');return}
+  if(!bankName){showToast('请输入开户银行');return}
+
+  var oldName = emps[idx].name;
+  await apiPut('/api/employees/'+encodeURIComponent(oldName), {name:name, phone:phone, idCard:idCard, bankCard:bankCard, bankName:bankName});
+  // 如果改名了，同步更新设置和报销记录中的名字
+  if(name !== oldName){
+    var settings = getSettings();
+    var sUpdate = {};
+    if(settings.approver1 === oldName) sUpdate.approver1 = name;
+    if(settings.approver2 === oldName) sUpdate.approver2 = name;
+    if(sUpdate.approver1 || sUpdate.approver2){
+      await apiPut('/api/settings', Object.assign({approver1:settings.approver1, approver2:settings.approver2}, sUpdate));
+    }
+    var records = getData().filter(function(d){return d.employeeName === oldName});
+    for(var i=0; i<records.length; i++){
+      await apiPut('/api/reimbursements/'+records[i].id, {employeeName:name});
+    }
+  }
+  await refreshData();
+  if(getCurrentEmployee() === oldName) setCurrentEmployee(name);
+  showToast('已保存');
+  showSettings();
+}
+
+// ===== Settings Modal =====
+function showSettings(){
+  var employees = getEmployees();
+  var settings = getSettings();
+
+  var empListHtml = employees.length ? employees.map(function(emp, idx){
+    var complete = emp.idCard && emp.bankCard && emp.bankName;
+    return '<div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border)">'+
+      '<div style="flex:1;cursor:pointer" onclick="showEmployeeInfo('+idx+')">'+
+        '<div style="font-size:14px;font-weight:500">'+emp.name+'</div>'+
+        '<div style="font-size:12px;color:var(--text-light)">'+(emp.bankName||'未完善信息')+(emp.bankCard?' '+maskBankCard(emp.bankCard):'')+'</div>'+
+      '</div>'+
+      '<button class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:12px" onclick="editEmployee('+idx+')">编辑</button>'+
+      '<button class="btn btn-danger btn-sm" style="padding:4px 10px;font-size:12px" onclick="removeEmployee('+idx+')">删除</button>'+
+    '</div>';
+  }).join('') : '<div style="text-align:center;color:var(--text-light);padding:16px">暂无注册员工</div>';
+
+  var modal = document.getElementById('modal');
+  modal.innerHTML =
+    '<div class="modal-header">系统设置</div>'+
+    '<div class="modal-body">'+
+      '<div class="section-title">审批人设置</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">一审审批人</label>'+
+        '<input type="text" class="form-input" id="set_approver1" value="'+settings.approver1+'" placeholder="一审审批人姓名">'+
+      '</div>'+
+      '<div class="form-group">'+
+        '<label class="form-label">终审审批人</label>'+
+        '<input type="text" class="form-input" id="set_approver2" value="'+settings.approver2+'" placeholder="终审审批人姓名">'+
+        '<div style="font-size:12px;color:var(--text-light);margin-top:4px">填写同一人则一次审批即通过</div>'+
+      '</div>'+
+      '<div class="section-title" style="margin-top:16px">员工名单 ('+employees.length+')</div>'+
+      '<button class="btn btn-primary btn-sm" style="margin-bottom:12px" onclick="showRegistration()">+ 注册新员工</button>'+
+      empListHtml+
+    '</div>'+
+    '<div class="modal-footer">'+
+      '<button class="btn btn-outline" onclick="closeModal()">取消</button>'+
+      '<button class="btn btn-primary" onclick="saveSettingsFromModal()">保存</button>'+
+    '</div>';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+async function removeEmployee(idx){
+  var emps = getEmployees();
+  if(idx < 0 || idx >= emps.length) return;
+  var name = emps[idx].name;
+  if(!confirm('确定删除员工"'+name+'"？\n该员工的报销记录仍会保留。')) return;
+  await apiDelete('/api/employees/'+encodeURIComponent(name));
+  await refreshData();
+  if(getCurrentEmployee() === name) setCurrentEmployee('');
+  updateTabVisibility();
+  showSettings();
+  showToast('已删除');
+}
+
+async function saveSettingsFromModal(){
+  var a1 = document.getElementById('set_approver1').value.trim() || '一审人';
+  var a2 = document.getElementById('set_approver2').value.trim() || '终审人';
+  await apiPut('/api/settings', {approver1:a1, approver2:a2});
+  await refreshData();
+  closeModal();
+  updateTabVisibility();
+  renderTab();
+  showToast('设置已保存');
+}
+
+// ===== Modal =====
+function closeModal(e){
+  if(e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+// ===== Utils =====
+function statusText(s){return {pending:'待审批',approved1:'一审通过',approved:'终审通过',rejected:'已驳回'}[s]||s}
+function formatDateTime(iso){
+  if(!iso) return '';
+  var d = new Date(iso);
+  return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function showToast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2000);
+}
+
+// ===== Export CSV =====
+function exportCSV(){
+  var data = getData();
+  if(!data.length){showToast('暂无数据可导出');return}
+  var csv = '\uFEFF报销单号,归属项目,报销人,日期,费用项序号,类型,子类型,餐次,就餐人数,采购明细,金额,说明,总金额,状态,一审人,一审时间,一审意见,终审人,终审时间,终审意见,提交时间\n';
+  data.forEach(function(d){
+    var items = d.items || [];
+    if(!items.length) items = [{category:'',subCategory:'',mealType:'',dinerCount:0,purchaseItems:[],amount:recordAmount(d),description:''}];
+    items.forEach(function(item, idx){
+      var purchaseStr = '';
+      if(item.purchaseItems && item.purchaseItems.length){
+        purchaseStr = item.purchaseItems.map(function(p){return p.name+(p.unit?'('+p.unit+')':'')+' x'+p.qty+' \uFFE5'+p.amount.toFixed(2)}).join('; ');
+      }
+      csv += [d.id,d.projectName||'',d.employeeName,d.date,idx+1,item.category,item.subCategory||'',item.mealType||'',item.dinerCount||'',purchaseStr,item.amount,item.description||'',idx===0?recordAmount(d):'',statusText(d.status),d.reviewer1||'',formatDateTime(d.reviewedAt1),d.reviewNote1||'',d.reviewer2||'',formatDateTime(d.reviewedAt2),d.reviewNote2||'',formatDateTime(d.submittedAt)].map(function(v){
+        return '"'+(v||'').toString().replace(/"/g,'""')+'"';
+      }).join(',')+'\n';
+    });
+  });
+  var blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = '报销明细_'+new Date().toISOString().slice(0,10)+'.csv';
+  link.click();
+  showToast('导出成功');
+}
+
+// ===== Export Journal =====
+function exportJournal(){
+  var data = getData().filter(function(d){return d.status === 'approved'});
+  if(!data.length){showToast('暂无终审通过的报销可导出');return}
+  var csv = '\uFEFF报销人,日期,凭证字号,摘要,借方科目,贷方科目,借方金额,贷方金额,备注\n';
+  var seq = 1;
+  data.forEach(function(d){
+    var items = d.items || [];
+    if(!items.length) items = [{category:'其他',amount:recordAmount(d),description:''}];
+    items.forEach(function(item){
+      var voucherNo = '记-' + String(seq).padStart(3,'0');
+      var summary = d.projectName ? (d.projectName+' - ') : '';
+      summary += itemDisplay(item);
+      if(item.description) summary += ' ('+item.description+')';
+      var debitAccount = ACCOUNT_MAP[item.category] || '管理费用-其他';
+      var creditAccount = '库存现金';
+      var amt = item.amount.toFixed(2);
+      csv += [d.employeeName,d.date,voucherNo,summary,debitAccount,'',amt,'',''].map(function(v){
+        return '"'+(v||'').toString().replace(/"/g,'""')+'"';
+      }).join(',')+'\n';
+      csv += [d.employeeName,d.date,voucherNo,summary,'',creditAccount,'',amt,''].map(function(v){
+        return '"'+(v||'').toString().replace(/"/g,'""')+'"';
+      }).join(',')+'\n';
+      csv += [d.employeeName,d.date,voucherNo,'本凭证合计','','',amt,amt,''].map(function(v){
+        return '"'+(v||'').toString().replace(/"/g,'""')+'"';
+      }).join(',')+'\n';
+      seq++;
+    });
+  });
+  var blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = '日记账_'+new Date().toISOString().slice(0,10)+'.csv';
+  link.click();
+  showToast('日记账已导出，共'+(seq-1)+'张凭证');
+}
+
+// ===== Init =====
+(async function(){
+  await refreshData();
+  switchTab('dashboard');
+  updateTabVisibility();
+  if(!getEmployees().length){
+    showRegistration();
+  }
+})();
+</script>
+</body>
+</html>
